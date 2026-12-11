@@ -1,8 +1,8 @@
 package main
 
 import (
-	"chud/internal/tone"
-	"chud/internal/wav"
+	martinm1 "chud/internal/martin_m1"
+	"flag"
 	"fmt"
 	"os"
 )
@@ -10,23 +10,18 @@ import (
 func main() {
 	fmt.Println("um hi")
 
-	sampleRate := 44100
+	modePtr := flag.String("mode", "martin_m1", "da modes")
+	filePtr := flag.String("image", "", "path to input image")
+	flag.Parse()
 
-	gen := tone.NewToneGenerator(sampleRate)
-	var samples []int16
-
-	samples = gen.GenerateTone(1900, 300, samples)
-	samples = gen.GenerateTone(1200, 10, samples)
-	samples = gen.GenerateTone(1900, 300, samples)
-	samples = gen.GenerateTone(2300, 500, samples)
-
-	f, err := os.Create("outout.wav")
-	if err != nil {
-		panic(err)
+	if *filePtr == "" {
+		fmt.Println("image was not provided, do with -image")
+		flag.Usage()
+		os.Exit(1)
 	}
-	defer f.Close()
 
-	if err := wav.WriteWav(f, samples, sampleRate, 1); err != nil {
-		panic(err)
+	if *modePtr == "martin_m1" {
+		martinm1.Encode(filePtr)
 	}
+
 }
