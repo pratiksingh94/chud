@@ -12,6 +12,7 @@ func main() {
 
 	modePtr := flag.String("mode", "martin_m1", "da modes")
 	filePtr := flag.String("image", "", "path to input image")
+	outPtr := flag.String("output", "", "path to output wav file")
 	flag.Parse()
 
 	if *filePtr == "" {
@@ -20,8 +21,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	if *outPtr == "" {
+		*outPtr = fmt.Sprintf("%s_output.wav", *modePtr)
+	}
+
 	if *modePtr == "martin_m1" {
-		martinm1.Encode(filePtr)
+		martinm1.Encode(*filePtr, *outPtr)
 	}
 
 }
