@@ -1,7 +1,6 @@
 package main
 
 import (
-	"chud/internal/decoding"
 	martinm1 "chud/internal/martin_m1"
 	"context"
 	"fmt"
@@ -111,7 +110,11 @@ func main() {
 
 					switch mode {
 					case "martin_m1":
-						decoding.Decode(audio, output)
+						err := martinm1.Decode(audio, output)
+						if err != nil {
+							fmt.Println(err.Error())
+							os.Exit(1)
+						}
 					default:
 						return fmt.Errorf("lowk idk how to add other modes properly")
 					}

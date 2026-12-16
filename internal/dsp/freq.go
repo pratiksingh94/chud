@@ -32,8 +32,8 @@ func EstimateFrequencies(samples []float64, sampleRate int) []float64 {
 		win = 1
 	}
 
-	filtI := movingAverage(rawI, win)
-	filtQ := movingAverage(rawQ, win)
+	filtI := movingAverage(movingAverage(rawI, win), win)
+	filtQ := movingAverage(movingAverage(rawQ, win), win)
 
 	// compute freq from phase diff
 	hzPerRad := sr / (2.0 * math.Pi)
