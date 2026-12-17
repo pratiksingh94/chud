@@ -3,10 +3,6 @@ package martin
 import "chud/internal/sstv"
 
 const (
-	ModeName = "martin-m1"
-
-	VISCode uint8 = 44
-
 	Width      = 320
 	Height     = 256
 	SampleRate = 44100
@@ -18,24 +14,48 @@ const (
 
 	SyncMs  = 4.862
 	PorchMs = 0.572
-	ChanMs  = 146.432
-	PixelMs = ChanMs / Width // 0.4576 ms per pixel, yo lowk grey code k-map index ahhh
-	LineMs  = SyncMs + PorchMs + 3*(ChanMs+PorchMs)
 
-	SyncSearchRadiusMs   = 3.0
-	EstimatedDurationSec = 116
+	SyncSearchRadiusMs = 3.0
 )
 
-type M1 struct{}
+type Mode struct {
+	name                 string
+	vis                  uint8
+	chanMs               float64
+	estimatedDurationSec int
+}
+
+var M1 = Mode{
+	name:                 "martin-m1",
+	vis:                  44,
+	chanMs:               146.432,
+	estimatedDurationSec: 116,
+}
+
+var M2 = Mode{
+	name:                 "martin-m2",
+	vis:                  40,
+	chanMs:               73.216,
+	estimatedDurationSec: 60,
+}
 
 func init() {
-	sstv.Register(M1{})
+	sstv.Register(M1)
+	sstv.Register(M2)
 }
 
-func (M1) Name() string {
-	return ModeName
+func (m Mode) Name() string {
+	return m.name
 }
 
-func (M1) VIS() uint8 {
-	return VISCode
+func (m Mode) VIS() uint8 {
+	return m.vis
+}
+
+func (m Mode) PixelMs() float64 {
+	return m.chanMs / Width
+}
+
+func (m Mode) LineMs() float64 {
+	return SyncMs + PorchMs + 3*(m.chanMs+PorchMs)
 }

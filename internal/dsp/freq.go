@@ -27,13 +27,16 @@ func EstimateFrequencies(samples []float64, sampleRate int) []float64 {
 	}
 
 	// jingle bell jingle bell
-	win := int(math.Round(0.00036 * sr))
-	if win < 1 {
-		win = 1
-	}
+	// win := int(math.Round(0.00036 * sr))
+	// if win < 1 {
+	// 	win = 1
+	// }
 
-	filtI := movingAverage(movingAverage(rawI, win), win)
-	filtQ := movingAverage(movingAverage(rawQ, win), win)
+	win1 := int(math.Round(sr / (1200.0 + centerFreq)))
+	win2 := int(math.Round(sr / (2300.0 + centerFreq)))
+
+	filtI := movingAverage(movingAverage(rawI, win1), win2)
+	filtQ := movingAverage(movingAverage(rawQ, win1), win2)
 
 	// compute freq from phase diff
 	hzPerRad := sr / (2.0 * math.Pi)
@@ -76,3 +79,36 @@ func movingAverage(in []float64, win int) []float64 {
 
 	return out
 }
+
+// something worse
+// func biquadLPF(in []float64, cutoffHz, sampleRate float64) []float64 {
+// 	out := make([]float64, len(in))
+// 	if len(in) == 0 {
+// 		return out
+// 	}
+
+// 	omega := 2.0 * math.Pi * cutoffHz / sampleRate
+// 	sn, cs := math.Sin(omega), math.Cos(omega)
+// 	alpha := sn / math.Sqrt2
+
+// 	a0 := 1.0 + alpha
+// 	b0 := ((1.0 - cs) / 2.0) / a0
+
+// 	b1 := (1.0 - cs) / a0
+// 	b2 := b0
+
+// 	a1 := (-2.0 * cs) / a0
+// 	a2 := (1.0 - alpha) / a0
+
+// 	var x1, x2, y1, y2 float64
+
+// 	for i, x0 := range in {
+// 		y0 := b0*x0 + b1*x1 + b2*x2 - a1*y1 - a2*y2
+// 		out[i] = y0
+
+// 		x2, x1 = x1, x0
+// 		y2, y1 = y1, y0
+// 	}
+
+// 	return out
+// }

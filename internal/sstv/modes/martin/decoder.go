@@ -10,11 +10,7 @@ import (
 	"math"
 )
 
-func (M1) Decode(inputPath, outputPath string) error {
-	return Decode(inputPath, outputPath)
-}
-
-func Decode(inputPath, outputPath string) error {
+func (m Mode) Decode(inputPath, outputPath string) error {
 	w, err := wav.ReadWAV(inputPath)
 	if err != nil {
 		return err
@@ -34,7 +30,7 @@ func Decode(inputPath, outputPath string) error {
 	}
 
 	img := image.NewRGBA(image.Rect(0, 0, Width, Height))
-	lineSamples := msToSamples(LineMs, sr)
+	lineSamples := msToSamples(m.LineMs(), sr)
 	searchRadius := int(msToSamples(SyncSearchRadiusMs, sr))
 
 	for y := 0; y < Height; y++ {
@@ -43,16 +39,16 @@ func Decode(inputPath, outputPath string) error {
 			syncEnd = sstv.RefineSyncEdge(freqs, expected, searchRadius)
 		}
 
-		decodeScanline(freqs, sr, syncEnd, y, img)
+		decodeScanline(freqs, sr, syncEnd, y, img, m.PixelMs(), m.chanMs)
 	}
 
 	return imgutil.SavePNG(outputPath, img)
 }
 
-func decodeScanline(freqs []float64, sr float64, syncEnd, y int, img *image.RGBA) {
+func decodeScanline(freqs []float64, sr float64, syncEnd, y int, img *image.RGBA, pixelMs, chanMs float64) {
 	cursor := float64(syncEnd) + msToSamples(PorchMs, sr)
-	pixelSamples := msToSamples(PixelMs, sr)
-	chanStep := msToSamples(ChanMs+PorchMs, sr)
+	pixelSamples := msToSamples(pixelMs, sr)
+	chanStep := msToSamples(chanMs+PorchMs, sr)
 
 	gRow := sstv.SampleChannel(freqs, cursor, pixelSamples, Width)
 	cursor += chanStep

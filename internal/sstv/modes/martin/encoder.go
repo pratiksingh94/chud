@@ -19,11 +19,7 @@ const (
 	channelRed
 )
 
-func (M1) Encode(inputPath, outputPath string) error {
-	return Encode(inputPath, outputPath)
-}
-
-func Encode(inputPath, outputPath string) error {
+func (m Mode) Encode(inputPath, outputPath string) error {
 	img, err := imgutil.LoadAndResize(inputPath, Width, Height)
 	if err != nil {
 		return err
@@ -32,45 +28,45 @@ func Encode(inputPath, outputPath string) error {
 	gen := dsp.NewToneGenerator(SampleRate)
 	var samples []int16
 
-	samples = sstv.EncodeVIS(gen, VISCode, samples)
+	samples = sstv.EncodeVIS(gen, m.vis, samples)
 
-	if cap(samples) < SampleRate*EstimatedDurationSec {
-		grown := make([]int16, len(samples), SampleRate*EstimatedDurationSec)
+	if cap(samples) < SampleRate*m.estimatedDurationSec {
+		grown := make([]int16, len(samples), SampleRate*m.estimatedDurationSec)
 		copy(grown, samples)
 		samples = grown
 	}
 
 	for y := 0; y < Height; y++ {
-		samples = encodeScanline(gen, img, y, samples)
+		samples = encodeScanline(gen, img, y, samples, m.PixelMs())
 	}
 
 	return writeWAV(outputPath, samples)
 }
 
-func encodeScanline(gen *dsp.ToneGenerator, img image.Image, y int, samples []int16) []int16 {
+func encodeScanline(gen *dsp.ToneGenerator, img image.Image, y int, samples []int16, pixelMs float64) []int16 {
 	// horizontal sync + porch
 	samples = gen.GenerateTone(SyncFreq, SyncMs, samples)
 	samples = gen.GenerateTone(PorchFreq, PorchMs, samples)
 
 	// green channel
-	samples = encodeChannel(gen, img, y, channelGreen, samples)
+	samples = encodeChannel(gen, img, y, channelGreen, samples, pixelMs)
 	samples = gen.GenerateTone(PorchFreq, PorchMs, samples) // seperator
 
 	// blue channel
-	samples = encodeChannel(gen, img, y, channelBlue, samples)
+	samples = encodeChannel(gen, img, y, channelBlue, samples, pixelMs)
 	samples = gen.GenerateTone(PorchFreq, PorchMs, samples) // seperator
 
 	// red channel
-	samples = encodeChannel(gen, img, y, channelRed, samples)
+	samples = encodeChannel(gen, img, y, channelRed, samples, pixelMs)
 	samples = gen.GenerateTone(PorchFreq, PorchMs, samples) // seperator
 
 	return samples
 }
 
-func encodeChannel(gen *dsp.ToneGenerator, img image.Image, y int, ch colorChannel, samples []int16) []int16 {
+func encodeChannel(gen *dsp.ToneGenerator, img image.Image, y int, ch colorChannel, samples []int16, pixelMs float64) []int16 {
 	for x := 0; x < Width; x++ {
 		val := channelValue(img.At(x, y), ch)
-		samples = gen.GenerateTone(colorToFreq(val), PixelMs, samples)
+		samples = gen.GenerateTone(colorToFreq(val), pixelMs, samples)
 	}
 	return samples
 }
