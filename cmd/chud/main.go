@@ -1,10 +1,13 @@
 package main
 
 import (
+	"chud/internal/dsp"
 	"chud/internal/sstv"
 	_ "chud/internal/sstv/modes/martin"
+	"chud/internal/wav"
 	"context"
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/urfave/cli/v3"
@@ -66,7 +69,7 @@ func main() {
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "mode",
-						Value: "martin-m1",
+						Value: "auto",
 						Usage: "decoding mode",
 					},
 					&cli.StringFlag{
@@ -89,6 +92,39 @@ func main() {
 
 					if output == "" {
 						output = mode + "_decoded.wav"
+					}
+
+					if mode == "" || mode == "auto" {
+						w, err := wav.ReadWAV(audio)
+						if err != nil {
+							log.Fatal(err)
+						}
+
+						samples, err := w.GetSamples()
+						if err != nil {
+							log.Fatal(err)
+						}
+
+						freqs := dsp.EstimateFrequencies(samples, int(w.SampleRate))
+
+						vis, _, err := sstv.DecodeVIS(freqs, float64(w.SampleRate))
+						if err != nil {
+							log.Fatalf("VIS auto detect failed: %v", err)
+						}
+
+						mode, ok := sstv.GetModeByVIS(vis)
+						if !ok {
+							log.Fatalf("unsupported VIS code: %d", vis)
+						}
+
+						fmt.Printf("Detected mode: %s (VIS %d)\n", mode.Name(), vis)
+
+						// todo: gets freqs twice, make function take freq too
+						if err := mode.Decode(audio, output); err != nil {
+							log.Fatal(err)
+						}
+
+						return nil
 					}
 
 					m, ok := sstv.GetMode(mode)
