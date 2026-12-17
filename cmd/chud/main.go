@@ -1,7 +1,8 @@
 package main
 
 import (
-	martinm1 "chud/internal/martin_m1"
+	"chud/internal/sstv"
+	_ "chud/internal/sstv/modes/martin"
 	"context"
 	"fmt"
 	"os"
@@ -10,27 +11,6 @@ import (
 )
 
 func main() {
-	// fmt.Println("um hi")
-
-	// modePtr := flag.String("mode", "martin_m1", "da modes")
-	// filePtr := flag.String("image", "", "path to input image")
-	// outPtr := flag.String("output", "", "path to output wav file")
-	// flag.Parse()
-
-	// if *filePtr == "" {
-	// 	fmt.Println("image was not provided, do with -image")
-	// 	flag.Usage()
-	// 	os.Exit(1)
-	// }
-
-	// if *outPtr == "" {
-	// 	*outPtr = fmt.Sprintf("%s_output.wav", *modePtr)
-	// }
-
-	// if *modePtr == "martin_m1" {
-	// 	martinm1.Encode(*filePtr, *outPtr)
-	// }
-
 	app := &cli.Command{
 		Name:  "chud",
 		Usage: "SSTV encoder and decoder",
@@ -42,7 +22,7 @@ func main() {
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "mode",
-						Value: "martin_m1",
+						Value: "martin-m1",
 						Usage: "encoding mode",
 					},
 					&cli.StringFlag{
@@ -67,11 +47,14 @@ func main() {
 						output = mode + "_output.wav"
 					}
 
-					switch mode {
-					case "martin_m1":
-						martinm1.Encode(image, output)
-					default:
+					m, ok := sstv.GetMode(mode)
+					if !ok {
 						return fmt.Errorf("oopsie woopsie :3 this mode is NOT available, my lazy ahh only got martin M1 rn twin")
+					}
+
+					if err := m.Encode(image, output); err != nil {
+						fmt.Fprintln(os.Stderr, err)
+						os.Exit(1)
 					}
 
 					return nil
@@ -83,7 +66,7 @@ func main() {
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Name:  "mode",
-						Value: "martin_m1",
+						Value: "martin-m1",
 						Usage: "decoding mode",
 					},
 					&cli.StringFlag{
@@ -108,19 +91,16 @@ func main() {
 						output = mode + "_decoded.wav"
 					}
 
-					switch mode {
-					case "martin_m1":
-						err := martinm1.Decode(audio, output)
-						if err != nil {
-							fmt.Println(err.Error())
-							os.Exit(1)
-						}
-					default:
+					m, ok := sstv.GetMode(mode)
+					if !ok {
 						return fmt.Errorf("lowk idk how to add other modes properly")
 					}
 
-					_ = audio
-					_ = output
+					if err := m.Decode(audio, output); err != nil {
+						fmt.Println(err.Error())
+						os.Exit(1)
+					}
+
 					return nil
 				},
 			},
@@ -131,5 +111,4 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error: ", err)
 		os.Exit(1)
 	}
-
 }

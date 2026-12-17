@@ -1,4 +1,4 @@
-package tone
+package dsp
 
 import "math"
 
