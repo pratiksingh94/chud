@@ -4,6 +4,7 @@ import (
 	"chud/internal/dsp"
 	"chud/internal/sstv"
 	_ "chud/internal/sstv/modes/martin"
+	_ "chud/internal/sstv/modes/robot36"
 	_ "chud/internal/sstv/modes/scottie"
 	"chud/internal/wav"
 	"context"
