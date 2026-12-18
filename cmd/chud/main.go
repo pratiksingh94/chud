@@ -122,7 +122,7 @@ func main() {
 						fmt.Printf("Detected mode: %s (VIS %d)\n", mode.Name(), vis)
 
 						// todo: gets freqs twice, make function take freq too
-						if err := mode.Decode(audio, output); err != nil {
+						if err := mode.Decode(audio, output, freqs); err != nil {
 							log.Fatal(err)
 						}
 
@@ -134,7 +134,7 @@ func main() {
 						return fmt.Errorf("lowk idk how to add other modes properly")
 					}
 
-					if err := m.Decode(audio, output); err != nil {
+					if err := m.Decode(audio, output, nil); err != nil {
 						fmt.Println(err.Error())
 						os.Exit(1)
 					}

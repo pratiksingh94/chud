@@ -12,8 +12,9 @@ import (
 
 // todo: S2 and M2 both have some ripples :(
 // idk how to fix this
+// fixed lmao
 
-func (m Mode) Decode(inputPath, outputPath string) error {
+func (m Mode) Decode(inputPath, outputPath string, freqs []float64) error {
 	w, err := wav.ReadWAV(inputPath)
 	if err != nil {
 		return err
@@ -25,7 +26,9 @@ func (m Mode) Decode(inputPath, outputPath string) error {
 	}
 
 	sr := float64(w.SampleRate)
-	freqs := dsp.EstimateFrequencies(samples, int(w.SampleRate))
+	if len(freqs) == 0 {
+		freqs = dsp.EstimateFrequencies(samples, int(w.SampleRate))
+	}
 
 	lineStartSyncEnd, err := sstv.FindFirstLineSyncEnd(freqs, sr)
 	if err != nil {

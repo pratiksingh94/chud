@@ -10,7 +10,7 @@ import (
 	"math"
 )
 
-func (Mode) Decode(inputPath, outputPath string) error {
+func (Mode) Decode(inputPath, outputPath string, freqs []float64) error {
 	w, err := wav.ReadWAV(inputPath)
 
 	if err != nil {
@@ -23,7 +23,9 @@ func (Mode) Decode(inputPath, outputPath string) error {
 	}
 
 	sr := float64(w.SampleRate)
-	freqs := dsp.EstimateFrequencies(samples, int(w.SampleRate))
+	if len(freqs) == 0 {
+		freqs = dsp.EstimateFrequencies(samples, int(w.SampleRate))
+	}
 
 	syncEnd, err := sstv.FindFirstLineSyncEnd(freqs, sr)
 	if err != nil {

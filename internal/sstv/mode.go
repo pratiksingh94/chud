@@ -5,7 +5,7 @@ type Encoder interface {
 }
 
 type Decoder interface {
-	Decode(inputPath, outputPath string) error
+	Decode(inputPath, outputPath string, freqs []float64) error
 }
 
 type Mode interface {
