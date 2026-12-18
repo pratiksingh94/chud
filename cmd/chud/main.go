@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
 	"os"
 
 	"github.com/urfave/cli/v3"
@@ -42,11 +43,17 @@ func main() {
 						Required: true,
 						Usage:    "output WAV file",
 					},
+					&cli.Float64Flag{
+						Name:  "snr",
+						Value: math.Inf(1),
+						Usage: "optional target SNR in dB (10, 5, 0, etc)",
+					},
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					mode := c.String("mode")
 					image := c.String("image")
 					output := c.String("output")
+					snr := c.Float64("snr")
 
 					if output == "" {
 						output = mode + "_output.wav"
@@ -57,10 +64,22 @@ func main() {
 						return fmt.Errorf("oopsie woopsie :3 this mode is NOT available, my lazy ahh only got martin M1 rn twin")
 					}
 
-					if err := m.Encode(image, output); err != nil {
+					// if err := m.Encode(image, output); err != nil {
+					// 	fmt.Fprintln(os.Stderr, err)
+					// 	os.Exit(1)
+					// }
+
+					samples, sr, err := m.Encode(image, output)
+					if err != nil {
 						fmt.Fprintln(os.Stderr, err)
 						os.Exit(1)
 					}
+
+					if snr != 0 {
+						dsp.AddAWGN(samples, snr, 42)
+					}
+
+					wav.WriteWAVFile(output, samples, sr)
 
 					return nil
 				},

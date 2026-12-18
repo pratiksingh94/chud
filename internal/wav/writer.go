@@ -2,7 +2,9 @@ package wav
 
 import (
 	"encoding/binary"
+	"fmt"
 	"io"
+	"os"
 )
 
 // not a chud when you write your own wav writer
@@ -70,4 +72,18 @@ func WriteWav(w io.Writer, samples []int16, sampleRate int, numChannels int) err
 	}
 
 	return binary.Write(w, binary.LittleEndian, samples)
+}
+
+func WriteWAVFile(outputPath string, samples []int16, sampleRate int) error {
+	f, err := os.Create(outputPath)
+	if err != nil {
+		return fmt.Errorf("failed to create output file: %w", err)
+	}
+	defer f.Close()
+
+	if err := WriteWav(f, samples, sampleRate, 1); err != nil {
+		return fmt.Errorf("failed to write output file: %w", err)
+	}
+
+	return nil
 }

@@ -1,7 +1,7 @@
 package sstv
 
 type Encoder interface {
-	Encode(inputPath, outputPath string) error
+	Encode(inputPath, outputPath string) (samples []int16, sampleRate int, err error)
 }
 
 type Decoder interface {

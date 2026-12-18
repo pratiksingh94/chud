@@ -11,10 +11,10 @@ import (
 	"os"
 )
 
-func (Mode) Encode(inputPath, outputPath string) error {
+func (Mode) Encode(inputPath, outputPath string) ([]int16, int, error) {
 	img, err := imgutil.LoadAndResize(inputPath, Width, Height)
 	if err != nil {
-		return err
+		return nil, SampleRate, err
 	}
 
 	gen := dsp.NewToneGenerator(SampleRate)
@@ -26,7 +26,7 @@ func (Mode) Encode(inputPath, outputPath string) error {
 		samples = encodeScanline(gen, img, y, samples)
 	}
 
-	return writeWAV(outputPath, samples)
+	return samples, SampleRate, nil
 }
 
 func encodeScanline(gen *dsp.ToneGenerator, img image.Image, y int, samples []int16) []int16 {
