@@ -4,6 +4,7 @@ import (
 	"chud/internal/dsp"
 	"chud/internal/sstv"
 	_ "chud/internal/sstv/modes/martin"
+	_ "chud/internal/sstv/modes/pd120"
 	_ "chud/internal/sstv/modes/robot36"
 	_ "chud/internal/sstv/modes/scottie"
 	"chud/internal/wav"
@@ -172,6 +173,7 @@ func main() {
 					fmt.Println("- Scottie S1 (scottie-s1)")
 					fmt.Println("- Scottie S2 (scottie-s2)")
 					fmt.Println("- Robot 36   (robot-36)")
+					fmt.Println("- PD 130     (pd-130)")
 
 					return nil
 				},
