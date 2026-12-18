@@ -30,7 +30,7 @@ func (g *ToneGenerator) GenerateTone(freqHz, durationMs float64, buf []int16) []
 
 		g.phase += phaseStep
 		if g.phase >= 2.0*math.Pi {
-			g.phase -= -2.0 * math.Pi
+			g.phase -= 2.0 * math.Pi
 		}
 	}
 

@@ -45,9 +45,7 @@ func (Mode) Decode(inputPath, outputPath string) error {
 			syncEnd = sstv.RefineSyncEdge(freqs, expected, searchRadius)
 		}
 
-		// ou shi
-		const filterDelay = 12.0
-		yStart := float64(syncEnd) + msToSamples(SyncPorchMs, sr) - filterDelay
+		yStart := float64(syncEnd) + msToSamples(SyncPorchMs, sr)
 		yRows[y] = [320]uint8(sstv.SampleChannel(freqs, yStart, yPixelSamples, Width))
 
 		cStart := yStart + msToSamples(YMs+SepMs+PorchMs, sr)

@@ -26,17 +26,42 @@ func EstimateFrequencies(samples []float64, sampleRate int) []float64 {
 		rawQ[i] = -s * math.Sin(angle)
 	}
 
-	// jingle bell jingle bell
-	// win := int(math.Round(0.00036 * sr))
-	// if win < 1 {
-	// 	win = 1
-	// }
+	// dont ask me how this part works, i did NOT do this black magic
+	fLow := 1200.0 + centerFreq
+	fHigh := 2300.0 + centerFreq
+	var wins [4]int
+	sumOffsets := 0
+	for k := 0; k < 4; k++ {
+		f := fLow + (fHigh-fLow)*float64(k)/3.0
+		w := int(math.Round(sr / f))
+		if w < 1 {
+			w = 1
+		}
+		wins[k] = w
+		sumOffsets += w - 1
+	}
+	if sumOffsets%2 != 0 {
+		wins[1]++
+		sumOffsets++
+	}
+	delay := sumOffsets / 2
 
-	win1 := int(math.Round(sr / (1200.0 + centerFreq)))
-	win2 := int(math.Round(sr / (2300.0 + centerFreq)))
-
-	filtI := movingAverage(movingAverage(rawI, win1), win2)
-	filtQ := movingAverage(movingAverage(rawQ, win1), win2)
+	filtI := rawI
+	filtQ := rawQ
+	for _, w := range wins {
+		filtI = movingAverage(filtI, w)
+		filtQ = movingAverage(filtQ, w)
+	}
+	if delay > 0 && delay < n {
+		for i := 0; i < n; i++ {
+			src := i + delay
+			if src >= n {
+				src = n - 1
+			}
+			filtI[i] = filtI[src]
+			filtQ[i] = filtQ[src]
+		}
+	}
 
 	// compute freq from phase diff
 	hzPerRad := sr / (2.0 * math.Pi)
