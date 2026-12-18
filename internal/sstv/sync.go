@@ -6,24 +6,39 @@ import (
 )
 
 func FindFirstLineSyncEnd(freqs []float64, sr float64) (int, error) {
-	win := int(0.025 * sr)
-	if len(freqs) <= win {
+	if _, visEnd, err := DecodeVIS(freqs, sr); err == nil {
+		return FindFirstLineSyncEndAfterVIS(freqs, sr, visEnd)
+	}
+
+	return findSyncEdgeFrom(freqs, 0, int(0.025*sr))
+}
+
+func FindFirstLineSyncEndAfterVIS(freqs []float64, sr float64, visEnd int) (int, error) {
+	searchStart := max(0, visEnd-int(0.015*sr))
+	return findSyncEdgeFrom(freqs, searchStart, int(0.008*sr))
+}
+
+func findSyncEdgeFrom(freqs []float64, startIdx, win int) (int, error) {
+	if win < 1 {
+		win = 1
+	}
+	if len(freqs) <= startIdx+win {
 		return 0, fmt.Errorf("audio too short (%d samples)", len(freqs))
 	}
 
 	inBand := 0
-	for i := 0; i < win; i++ {
-		if freqs[i] >= 1100 && freqs[i] <= 1280 {
+	for i := startIdx; i < startIdx+win; i++ {
+		if freqs[i] >= 1050 && freqs[i] <= 1320 {
 			inBand++
 		}
 	}
 
 	armed := false
-	for i := win; i < len(freqs); i++ {
+	for i := startIdx + win; i < len(freqs); i++ {
 		if freqs[i] >= 1050 && freqs[i] <= 1320 {
 			inBand++
 		}
-		if freqs[i-win] >= 1100 && freqs[i-win] <= 1280 {
+		if freqs[i-win] >= 1050 && freqs[i-win] <= 1320 {
 			inBand--
 		}
 
