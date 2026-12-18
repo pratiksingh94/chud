@@ -61,7 +61,7 @@ func main() {
 
 					m, ok := sstv.GetMode(mode)
 					if !ok {
-						return fmt.Errorf("oopsie woopsie :3 this mode is NOT available, my lazy ahh only got martin M1 rn twin")
+						return fmt.Errorf("oops, this mode is not avaible, use modes command to see avaible modes")
 					}
 
 					// if err := m.Encode(image, output); err != nil {
@@ -150,13 +150,28 @@ func main() {
 
 					m, ok := sstv.GetMode(mode)
 					if !ok {
-						return fmt.Errorf("lowk idk how to add other modes properly")
+						return fmt.Errorf("oops, this mode is not avaible, use modes command to see avaible modes")
 					}
 
 					if err := m.Decode(audio, output, nil); err != nil {
 						fmt.Println(err.Error())
 						os.Exit(1)
 					}
+
+					return nil
+				},
+			},
+			{
+				Name:  "modes",
+				Usage: "Lists all the modes available",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					fmt.Println("These are the modes supported in chud:")
+
+					fmt.Println("- Martin M1  (martin-m1)")
+					fmt.Println("- Martin M2  (martin-m2)")
+					fmt.Println("- Scottie S1 (scottie-s1)")
+					fmt.Println("- Scottie S2 (scottie-s2)")
+					fmt.Println("- Robot 36   (robot-36)")
 
 					return nil
 				},
