@@ -36,8 +36,10 @@ type Model struct {
 	width     int
 	height    int
 
-	modes     []string
-	modeIndex int
+	modes         []string
+	modeIndex     int
+	decModes      []string
+	decModesIndex int
 
 	encIn  textinput.Model
 	encOut textinput.Model
@@ -65,6 +67,7 @@ func NewModel() Model {
 		"robot-36",
 		"pd-120",
 	}
+	decModes := append([]string{"auto"}, modes...)
 
 	// sort.Strings(modes)
 
@@ -97,6 +100,7 @@ func NewModel() Model {
 	return Model{
 		activeTab: tabEncode,
 		modes:     modes,
+		decModes:  decModes,
 		encIn:     encIn,
 		encOut:    encOut,
 		decIn:     decIn,
@@ -217,13 +221,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case "left", "h":
 			if m.focus == 0 && m.activeTab != tabModes {
-				m.modeIndex = (m.modeIndex - 1 + len(m.modes)) % len(m.modes)
-				return m, nil
+				if m.activeTab == tabEncode {
+					m.modeIndex = (m.modeIndex - 1 + len(m.modes)) % len(m.modes)
+					return m, nil
+				}
+				if m.activeTab == tabDecode {
+					m.decModesIndex = (m.decModesIndex - 1 + len(m.decModes)) % len(m.decModes)
+					return m, nil
+				}
 			}
 		case "right", "l":
 			if m.focus == 0 && m.activeTab != tabModes {
-				m.modeIndex = (m.modeIndex + 1) % len(m.modes)
-				return m, nil
+				if m.activeTab == tabEncode {
+					m.modeIndex = (m.modeIndex + 1) % len(m.modes)
+					return m, nil
+				}
+				if m.activeTab == tabDecode {
+					m.decModesIndex = (m.decModesIndex + 1) % len(m.decModes)
+					return m, nil
+				}
 			}
 		case "esc":
 			m.focus = 0
@@ -336,6 +352,7 @@ func (m *Model) startJob() tea.Cmd {
 		}
 	}
 
+	selectedMode := m.decModes[m.decModesIndex]
 	inPath := m.decIn.Value()
 	outPath := m.decOut.Value()
 
@@ -343,7 +360,7 @@ func (m *Model) startJob() tea.Cmd {
 		outPath = "decoded.png"
 	}
 
-	m.status = fmt.Sprintf("Decoding %s...", inPath)
+	m.status = fmt.Sprintf("Decoding %s (%s)...", inPath, selectedMode)
 
 	return func() tea.Msg {
 		w, err := wav.ReadWAV(inPath)
@@ -360,14 +377,29 @@ func (m *Model) startJob() tea.Cmd {
 		}
 
 		freqs := dsp.EstimateFrequencies(samples, int(w.SampleRate))
-		vis, _, err := sstv.DecodeVIS(freqs, float64(w.SampleRate))
-		if err != nil {
-			return doneMsg{action: "Decode", err: err}
-		}
 
-		mode, ok := sstv.GetModeByVIS(vis)
-		if !ok {
-			return doneMsg{action: "Decode", err: fmt.Errorf("unsupported VIS code: %d", vis)}
+		var mode sstv.Mode
+		var label string
+		var ok bool
+
+		if selectedMode == "auto" {
+			vis, _, err := sstv.DecodeVIS(freqs, float64(w.SampleRate))
+			if err != nil {
+				return doneMsg{action: "Decode", err: err}
+			}
+
+			mode, ok = sstv.GetModeByVIS(vis)
+			if !ok {
+				return doneMsg{action: "Decode", err: fmt.Errorf("unsupported VIS code: %d", vis)}
+			}
+			label = fmt.Sprintf("%s / VIS %d", mode.Name(), vis)
+		} else {
+			mode, ok = sstv.GetMode(selectedMode)
+			if !ok {
+				return doneMsg{action: "Decode", err: fmt.Errorf("mode not registered: %s", selectedMode)}
+			}
+
+			label = mode.Name()
 		}
 
 		if err := mode.Decode(inPath, outPath, freqs); err != nil {
@@ -377,7 +409,7 @@ func (m *Model) startJob() tea.Cmd {
 		return doneMsg{
 			action:     "Decode",
 			outPath:    outPath,
-			detected:   fmt.Sprintf("%s / VIS %d", mode.Name(), vis),
+			detected:   label,
 			previewImg: loadPreviewImage(outPath),
 		}
 	}

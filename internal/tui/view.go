@@ -78,9 +78,20 @@ func (m Model) View() string {
 			dimStyle.Render("Enter: run | Esc: unfocus | q: quit"),
 		}, "\n"))
 	case tabDecode:
+		modeLabel := m.decModes[m.decModesIndex]
+		if modeLabel == "auto" {
+			modeLabel = "auto (VIS)"
+		}
+
+		modeLine := fmt.Sprintf("◀ %s ▶", modeLabel)
+		if m.focus == 0 {
+			modeLine = labelStyle.Render(modeLine)
+		}
+
 		left = panStyle.Width(leftW).Render(strings.Join([]string{
 			labelStyle.Render("DECODE WAV -> IMAGE (AUTO-VIS)"),
 			"",
+			fmt.Sprintf("Mode:   %s", modeLine),
 			fmt.Sprintf("Audio:  %s", m.decIn.View()),
 			fmt.Sprintf("Output: %s", m.decOut.View()),
 			"",
