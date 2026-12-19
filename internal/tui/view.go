@@ -1,0 +1,138 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+)
+
+var (
+	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("212")).Padding(0, 1)
+
+	activeTabStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("0")).Background(lipgloss.Color("212")).Padding(0, 1)
+	inactiveTabStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("245")).Padding(0, 1)
+
+	panStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("63")).Padding(1, 2)
+	labelStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("117")).Bold(true)
+
+	errStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
+	dimStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("242"))
+)
+
+func (m Model) panelSizes() (leftW, rightW, previewW, previewH int, stacked bool) {
+	w, h := m.width, m.height
+	if w == 0 || h == 0 {
+		return 38, 50, 46, 16, false
+	}
+
+	if w < 84 {
+		innerW := max(24, w-2) // border
+		previewW = max(4, innerW-4)
+		previewH = max(4, h-18)
+		return innerW, innerW, previewW, previewH, true
+	}
+
+	leftW = max(34, min(w*38/100, 46))
+	rightW = max(30, w-leftW-5) // 2 borders each + 1 col gap
+	previewW = max(4, rightW-4) // subtract horizontal padding (2+2)
+
+	reservedH := 11 // outer newlines, header, panel border, status lines
+	if m.errText != "" {
+		reservedH++
+	}
+	previewH = max(2, h-reservedH)
+	return leftW, rightW, previewW, previewH, false
+}
+
+func (m Model) View() string {
+	leftW, rightW, previewW, previewH, stacked := m.panelSizes()
+
+	var tabs []string
+	for i, name := range []string{"[1] Encode", "[2] Decode", "[3] Modes"} {
+		if tab(i) == m.activeTab {
+			tabs = append(tabs, activeTabStyle.Render(name))
+		} else {
+			tabs = append(tabs, inactiveTabStyle.Render(name))
+		}
+	}
+
+	header := lipgloss.JoinHorizontal(lipgloss.Left, titleStyle.Render("chud // SSTV"), strings.Join(tabs, " "))
+
+	var left string
+	switch m.activeTab {
+	case tabEncode:
+		modeLine := fmt.Sprintf("◀ %s ▶", m.modes[m.modeIndex])
+		if m.focus == 0 {
+			modeLine = labelStyle.Render(modeLine)
+		}
+
+		left = panStyle.Width(leftW).Render(strings.Join([]string{
+			labelStyle.Render("ENCODE IMAGE -> WAV"),
+			fmt.Sprintf("Mode:   %s", modeLine),
+			fmt.Sprintf("Input:  %s", m.encIn.View()),
+			fmt.Sprintf("Output: %s", m.encOut.View()),
+			"",
+			dimStyle.Render("Tab: next field | <- / -> : mode"),
+			dimStyle.Render("Enter: run | Esc: unfocus | q: quit"),
+		}, "\n"))
+	case tabDecode:
+		left = panStyle.Width(leftW).Render(strings.Join([]string{
+			labelStyle.Render("DECODE WAV -> IMAGE (AUTO-VIS)"),
+			"",
+			fmt.Sprintf("Audio:  %s", m.decIn.View()),
+			fmt.Sprintf("Output: %s", m.decOut.View()),
+			"",
+			dimStyle.Render("Tab: next field | Enter: decode"),
+			dimStyle.Render("Esc: unfocus | q: quit"),
+		}, "\n"))
+	case tabModes:
+		lines := []string{
+			labelStyle.Render("REGISTERED MODES"), "",
+		}
+
+		lines = append(lines,
+			"martin-m1   VIS 44  320*256  RGB",
+			"martin-m2   VIS 40  320*256  RGB",
+			"scottie-s1  VIS 60  320*256  RGB",
+			"scottie-s2  VIS 56  320*256  RGB",
+			"robot-36    VIS 8   320*240  YCbCr",
+			"pd-120      VIS 95  640*480  YCbCr",
+			"",
+			dimStyle.Render("Press 1 or 2 to switch tabs | q: quit"),
+		)
+
+		left = panStyle.Width(leftW).Render(strings.Join(lines, "\n"))
+	}
+
+	statusLine := m.status
+	if m.busy {
+		statusLine = m.spinner.View() + " " + statusLine
+	}
+
+	rightParts := []string{
+		labelStyle.Render("STATUS / PREVIEW"),
+		"",
+		statusLine,
+	}
+
+	if m.errText != "" {
+		rightParts = append(rightParts, errStyle.Render("Error: "+m.errText))
+	}
+	if m.previewImg != nil {
+		if p := strings.TrimRight(RenderPreview(m.previewImg, previewW, previewH), "\n"); p != "" {
+			rightParts = append(rightParts, "", p)
+		}
+	}
+
+	right := panStyle.Width(rightW).Render(strings.Join(rightParts, "\n"))
+
+	var body string
+	if stacked {
+		body = lipgloss.JoinVertical(lipgloss.Left, left, right)
+	} else {
+		body = lipgloss.JoinHorizontal(lipgloss.Top, left, " ", right)
+	}
+
+	return "\n" + header + "\n" + body + "\n"
+}

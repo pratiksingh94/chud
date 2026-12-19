@@ -7,6 +7,7 @@ import (
 	_ "chud/internal/sstv/modes/pd120"
 	_ "chud/internal/sstv/modes/robot36"
 	_ "chud/internal/sstv/modes/scottie"
+	"chud/internal/tui"
 	"chud/internal/wav"
 	"context"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"math"
 	"os"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/urfave/cli/v3"
 )
 
@@ -176,6 +178,15 @@ func main() {
 					fmt.Println("- PD 130     (pd-130)")
 
 					return nil
+				},
+			},
+			{
+				Name:  "tui",
+				Usage: "Opens the TUI (i added this cuz why not)",
+				Action: func(ctx context.Context, c *cli.Command) error {
+					p := tea.NewProgram(tui.NewModel(), tea.WithAltScreen())
+					_, err := p.Run()
+					return err
 				},
 			},
 		},
