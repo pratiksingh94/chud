@@ -54,3 +54,18 @@ func (m Mode) Name() string {
 func (m Mode) VIS() uint8 {
 	return m.vis
 }
+
+func (m Mode) Info() sstv.ModeInfo {
+	return sstv.ModeInfo{
+		Name:        m.name,
+		VIS:         m.vis,
+		Width:       Width,
+		Height:      Height,
+		ColorSpace:  "YCbCr 4:2:0",
+		SampleRate:  SampleRate,
+		DurationSec: m.estimatedDurationSec,
+		SyncMs:      SyncMs,
+		PorchMs:     PorchMs,
+		LineMs:      LineMs,
+	}
+}

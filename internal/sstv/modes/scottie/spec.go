@@ -59,3 +59,18 @@ func (m Mode) PixelMs() float64 {
 func (m Mode) LineMs() float64 {
 	return 2*PorchMs + 3*m.chanMs + SyncMs + PorchMs
 }
+
+func (m Mode) Info() sstv.ModeInfo {
+	return sstv.ModeInfo{
+		Name:        m.name,
+		VIS:         m.vis,
+		Width:       Width,
+		Height:      Height,
+		ColorSpace:  "RGB",
+		SampleRate:  SampleRate,
+		DurationSec: m.estimatedDurationSec,
+		SyncMs:      SyncMs,
+		PorchMs:     PorchMs,
+		LineMs:      m.LineMs(),
+	}
+}

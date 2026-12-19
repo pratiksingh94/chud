@@ -59,14 +59,16 @@ type Model struct {
 }
 
 func NewModel() Model {
-	modes := []string{
-		"martin-m1",
-		"martin-m2",
-		"scottie-s1",
-		"scottie-s2",
-		"robot-36",
-		"pd-120",
-	}
+	// modes := []string{
+	// 	"martin-m1",
+	// 	"martin-m2",
+	// 	"scottie-s1",
+	// 	"scottie-s2",
+	// 	"robot-36",
+	// 	"pd-120",
+	// }
+
+	modes := sstv.ModeNames()
 	decModes := append([]string{"auto"}, modes...)
 
 	// sort.Strings(modes)
@@ -240,6 +242,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.decModesIndex = (m.decModesIndex + 1) % len(m.decModes)
 					return m, nil
 				}
+			}
+		case "up", "k":
+			if m.activeTab == tabModes && len(m.modes) > 0 {
+				m.modeIndex = (m.modeIndex - 1 + len(m.modes)) % len(m.modes)
+				return m, nil
+			}
+		case "down", "j":
+			if m.activeTab == tabModes && len(m.modes) > 0 {
+				m.modeIndex = (m.modeIndex + 1) % len(m.modes)
+				return m, nil
 			}
 		case "esc":
 			m.focus = 0
@@ -427,4 +439,34 @@ func loadPreviewImage(path string) image.Image {
 		return nil
 	}
 	return img
+}
+
+func (m Model) selectedModeInfo() (sstv.ModeInfo, bool) {
+	var name string
+	switch m.activeTab {
+	case tabEncode, tabModes:
+		if len(m.modes) == 0 {
+			return sstv.ModeInfo{}, false
+		}
+
+		name = m.modes[m.modeIndex]
+
+	case tabDecode:
+		if len(m.decModes) == 0 {
+			return sstv.ModeInfo{}, false
+		}
+
+		name = m.decModes[m.decModesIndex]
+		if name == "auto" {
+			return sstv.ModeInfo{}, false
+
+		}
+	}
+
+	mode, ok := sstv.GetMode(name)
+	if !ok {
+		return sstv.ModeInfo{}, false
+	}
+
+	return mode.Info(), true
 }

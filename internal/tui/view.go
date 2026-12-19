@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"chud/internal/sstv"
 	"fmt"
 	"strings"
 
@@ -104,18 +105,34 @@ func (m Model) View() string {
 			labelStyle.Render("REGISTERED MODES"), "",
 		}
 
-		lines = append(lines,
-			"martin-m1   VIS 44  320*256  RGB",
-			"martin-m2   VIS 40  320*256  RGB",
-			"scottie-s1  VIS 60  320*256  RGB",
-			"scottie-s2  VIS 56  320*256  RGB",
-			"robot-36    VIS 8   320*240  YCbCr",
-			"pd-120      VIS 95  640*480  YCbCr",
-			"",
-			dimStyle.Render("Press 1 or 2 to switch tabs | q: quit"),
-		)
+		// lines = append(lines,
+		// 	"martin-m1   VIS 44  320*256  RGB",
+		// 	"martin-m2   VIS 40  320*256  RGB",
+		// 	"scottie-s1  VIS 60  320*256  RGB",
+		// 	"scottie-s2  VIS 56  320*256  RGB",
+		// 	"robot-36    VIS 8   320*240  YCbCr",
+		// 	"pd-120      VIS 95  640*480  YCbCr",
+		// 	"",
+		// 	dimStyle.Render("Press 1 or 2 to switch tabs | q: quit"),
+		// )
 
+		for i, mode := range sstv.ListModes() {
+			info := mode.Info()
+			prefix := "  "
+			row := fmt.Sprintf("%-11s VIS %-3d %dx%d", info.Name, info.VIS, info.Width, info.Height)
+
+			if i == m.modeIndex {
+				prefix = "-> "
+				row = labelStyle.Render(row)
+			}
+
+			lines = append(lines, prefix+row)
+
+		}
+
+		lines = append(lines, "", dimStyle.Render("↑/↓: select | 1/2: tabs | q: quit"))
 		left = panStyle.Width(leftW).Render(strings.Join(lines, "\n"))
+
 	}
 
 	statusLine := m.status
@@ -149,6 +166,12 @@ func (m Model) View() string {
 		}
 	}
 
+	if m.activeTab == tabModes && !m.pickingFile {
+		if info, ok := m.selectedModeInfo(); ok {
+			rightParts = []string{renderModeInfo(info)}
+		}
+	}
+
 	right := panStyle.Width(rightW).Render(strings.Join(rightParts, "\n"))
 
 	var body string
@@ -159,4 +182,19 @@ func (m Model) View() string {
 	}
 
 	return "\n" + header + "\n" + body + "\n"
+}
+
+func renderModeInfo(info sstv.ModeInfo) string {
+	return strings.Join([]string{
+		labelStyle.Render("MODE SPEC: " + info.Name),
+		"",
+		fmt.Sprintf("VIS Code:   %d", info.VIS),
+		fmt.Sprintf("Resolution: %dx%d", info.Width, info.Height),
+		fmt.Sprintf("Color:      %s", info.ColorSpace),
+		fmt.Sprintf("SampleRate: %d Hz", info.SampleRate),
+		fmt.Sprintf("Duration:   ~%ds", info.DurationSec),
+		fmt.Sprintf("Sync:       %.3f ms", info.SyncMs),
+		fmt.Sprintf("Porch:      %.3f", info.PorchMs),
+		fmt.Sprintf("Line:       %.3f", info.LineMs),
+	}, "\n")
 }
