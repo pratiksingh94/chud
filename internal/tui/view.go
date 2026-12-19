@@ -75,7 +75,7 @@ func (m Model) View() string {
 			fmt.Sprintf("Output: %s", m.encOut.View()),
 			"",
 			dimStyle.Render("Tab: next field | <- / -> : mode"),
-			dimStyle.Render("ctrl+f: browser"),
+			dimStyle.Render("ctrl+f: browser | ctrl+p: play/stop"),
 			dimStyle.Render("Enter: run | Esc: unfocus | q: quit"),
 		}, "\n"))
 	case tabDecode:
@@ -97,7 +97,7 @@ func (m Model) View() string {
 			fmt.Sprintf("Output: %s", m.decOut.View()),
 			"",
 			dimStyle.Render("Tab: next field | Enter: decode"),
-			dimStyle.Render("ctrl+f: browser"),
+			dimStyle.Render("ctrl+f: browser | ctrl+p: play/stop"),
 			dimStyle.Render("Esc: unfocus | q: quit"),
 		}, "\n"))
 	case tabModes:
@@ -136,7 +136,7 @@ func (m Model) View() string {
 	}
 
 	statusLine := m.status
-	if m.busy {
+	if m.busy || m.playing {
 		statusLine = m.spinner.View() + " " + statusLine
 	}
 
@@ -194,7 +194,7 @@ func renderModeInfo(info sstv.ModeInfo) string {
 		fmt.Sprintf("SampleRate: %d Hz", info.SampleRate),
 		fmt.Sprintf("Duration:   ~%ds", info.DurationSec),
 		fmt.Sprintf("Sync:       %.3f ms", info.SyncMs),
-		fmt.Sprintf("Porch:      %.3f", info.PorchMs),
-		fmt.Sprintf("Line:       %.3f", info.LineMs),
+		fmt.Sprintf("Porch:      %.3f ms", info.PorchMs),
+		fmt.Sprintf("Line:       %.3f ms", info.LineMs),
 	}, "\n")
 }

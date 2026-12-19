@@ -4,6 +4,7 @@ import (
 	"chud/internal/dsp"
 	"chud/internal/sstv"
 	"chud/internal/wav"
+	"context"
 	"fmt"
 	"image"
 	"os"
@@ -31,6 +32,11 @@ type doneMsg struct {
 	err        error
 }
 
+type playDoneMsg struct {
+	stopped bool
+	err     error
+}
+
 type Model struct {
 	activeTab tab
 	width     int
@@ -56,6 +62,10 @@ type Model struct {
 
 	pickingFile bool
 	picker      filepicker.Model
+
+	playing   bool
+	stopAudio context.CancelFunc
+	lastWAV   string
 }
 
 func NewModel() Model {
@@ -147,9 +157,27 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.status = fmt.Sprintf("%s complete -> %s", msg.action, msg.outPath)
 			}
 
+			if msg.action == "Encode" {
+				m.lastWAV = msg.outPath
+			}
+
 			if msg.previewImg != nil {
 				m.previewImg = msg.previewImg
 			}
+		}
+
+		return m, nil
+	case playDoneMsg:
+		m.playing = false
+		m.stopAudio = nil
+
+		if msg.err != nil {
+			m.errText = msg.err.Error()
+			m.status = "Playback failed"
+		} else if msg.stopped {
+			m.status = "Playback stopped"
+		} else {
+			m.status = "Playback finished"
 		}
 
 		return m, nil
@@ -162,6 +190,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.pickingFile = false
 				return m, nil
 			case "ctrl+c":
+				m.stopPlayback()
 				return m, tea.Quit
 			}
 		}
@@ -192,6 +221,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "ctrl+c", "q":
 			if !m.anyInputFocused() {
+				m.stopPlayback()
 				return m, tea.Quit
 			}
 		case "1":
@@ -273,6 +303,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 				return m, m.picker.Init()
 			}
+		case "ctrl+p":
+			if m.playing {
+				m.stopPlayback()
+				return m, nil
+			}
+			path := m.currentWAVPath()
+			if path == "" {
+				m.errText = "No WAV file selected"
+				return m, nil
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			m.playing = true
+			m.stopAudio = cancel
+			m.errText = ""
+			m.status = fmt.Sprintf("Playing %s...", path)
+			return m, playWAVCmd(ctx, path)
 		}
 	}
 
@@ -295,6 +341,24 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func (m *Model) stopPlayback() {
+	if m.stopAudio != nil {
+		m.stopAudio()
+		m.stopAudio = nil
+	}
+	m.playing = false
+}
+
+func (m Model) currentWAVPath() string {
+	if m.activeTab == tabDecode {
+		return m.decIn.Value()
+	}
+	if m.lastWAV != "" {
+		return m.lastWAV
+	}
+	return m.encOut.Value()
 }
 
 func (m *Model) setTab(t tab) {
