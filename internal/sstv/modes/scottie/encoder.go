@@ -22,7 +22,7 @@ const (
 func (m Mode) Encode(inputPath, outputPath string) ([]int16, int, error) {
 	img, err := imgutil.LoadAndResize(inputPath, Width, Height)
 	if err != nil {
-		return nil, SampleRate, nil
+		return nil, SampleRate, err
 	}
 
 	gen := dsp.NewToneGenerator(SampleRate)

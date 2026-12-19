@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"sort"
 
+	"github.com/charmbracelet/bubbles/filepicker"
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -51,6 +51,9 @@ type Model struct {
 	status     string
 	errText    string
 	previewImg image.Image
+
+	pickingFile bool
+	picker      filepicker.Model
 }
 
 func NewModel() Model {
@@ -63,7 +66,7 @@ func NewModel() Model {
 		"pd-120",
 	}
 
-	sort.Strings(modes)
+	// sort.Strings(modes)
 
 	encIn := textinput.New()
 	encIn.Placeholder = "input.png"
@@ -85,6 +88,12 @@ func NewModel() Model {
 	sp.Spinner = spinner.Dot
 	sp.Style = lipgloss.NewStyle().Foreground(lipgloss.Color("212"))
 
+	fp := filepicker.New()
+	fp.CurrentDirectory, _ = os.Getwd()
+	fp.ShowPermissions = false
+	fp.AutoHeight = false
+	fp.SetHeight(12)
+
 	return Model{
 		activeTab: tabEncode,
 		modes:     modes,
@@ -94,6 +103,7 @@ func NewModel() Model {
 		decOut:    decOut,
 		spinner:   sp,
 		status:    "Idle, pick a mode/file and press Enter",
+		picker:    fp,
 	}
 }
 
@@ -106,12 +116,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
-		leftW, _, _, _, _ := m.panelSizes()
+		leftW, _, _, previewH, _ := m.panelSizes()
 		inputW := max(10, leftW-14)
 		m.encIn.Width = inputW
 		m.encOut.Width = inputW
 		m.decIn.Width = inputW
 		m.decOut.Width = inputW
+		m.picker.SetHeight(max(5, previewH))
 		return m, nil
 	case spinner.TickMsg:
 		var cmd tea.Cmd
@@ -136,7 +147,42 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		return m, nil
-	case tea.KeyMsg:
+	}
+
+	if m.pickingFile {
+		if km, ok := msg.(tea.KeyMsg); ok {
+			switch km.String() {
+			case "esc", "q":
+				m.pickingFile = false
+				return m, nil
+			case "ctrl+c":
+				return m, tea.Quit
+			}
+		}
+
+		var cmd tea.Cmd
+		m.picker, cmd = m.picker.Update(msg)
+
+		if didSelect, path := m.picker.DidSelectFile(msg); didSelect {
+			if m.activeTab == tabEncode {
+				m.encIn.SetValue(path)
+			} else {
+				m.decIn.SetValue(path)
+			}
+
+			m.pickingFile = false
+			return m, nil
+		}
+
+		if didSelect, path := m.picker.DidSelectDisabledFile(msg); didSelect {
+			m.errText = path + " is not a supported file type"
+			return m, cmd
+		}
+
+		return m, cmd
+	}
+
+	if msg, ok := msg.(tea.KeyMsg); ok {
 		switch msg.String() {
 		case "ctrl+c", "q":
 			if !m.anyInputFocused() {
@@ -188,6 +234,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			return m, m.startJob()
+		case "ctrl+f":
+			if m.activeTab != tabModes && !m.busy {
+				m.pickingFile = true
+				if m.activeTab == tabEncode {
+					m.picker.AllowedTypes = []string{".png", ".jpg", ".jpeg"}
+				} else {
+					m.picker.AllowedTypes = []string{".wav"}
+				}
+
+				return m, m.picker.Init()
+			}
 		}
 	}
 
@@ -266,7 +323,12 @@ func (m *Model) startJob() tea.Cmd {
 				}
 			}
 
-			if _, _, err := mode.Encode(inPath, outPath); err != nil {
+			samples, sr, err := mode.Encode(inPath, outPath)
+			if err != nil {
+				return doneMsg{action: "Encode", err: err}
+			}
+
+			if err := wav.WriteWAVFile(outPath, samples, sr); err != nil {
 				return doneMsg{action: "Encode", err: err}
 			}
 

@@ -74,6 +74,7 @@ func (m Model) View() string {
 			fmt.Sprintf("Output: %s", m.encOut.View()),
 			"",
 			dimStyle.Render("Tab: next field | <- / -> : mode"),
+			dimStyle.Render("ctrl+f: browser"),
 			dimStyle.Render("Enter: run | Esc: unfocus | q: quit"),
 		}, "\n"))
 	case tabDecode:
@@ -84,6 +85,7 @@ func (m Model) View() string {
 			fmt.Sprintf("Output: %s", m.decOut.View()),
 			"",
 			dimStyle.Render("Tab: next field | Enter: decode"),
+			dimStyle.Render("ctrl+f: browser"),
 			dimStyle.Render("Esc: unfocus | q: quit"),
 		}, "\n"))
 	case tabModes:
@@ -122,6 +124,17 @@ func (m Model) View() string {
 	if m.previewImg != nil {
 		if p := strings.TrimRight(RenderPreview(m.previewImg, previewW, previewH), "\n"); p != "" {
 			rightParts = append(rightParts, "", p)
+		}
+	}
+
+	if m.pickingFile {
+		rightParts = []string{
+			labelStyle.Render("SELECT FILE"),
+			dimStyle.Render(m.picker.CurrentDirectory),
+			"",
+			m.picker.View(),
+			"",
+			dimStyle.Render("↑/↓ : move | ->/Enter: open/select | <- back | Esc: cancel"),
 		}
 	}
 
