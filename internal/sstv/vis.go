@@ -1,7 +1,7 @@
 package sstv
 
 import (
-	"chud/internal/dsp"
+	"github.com/pratiksingh94/chud/internal/dsp"
 	"fmt"
 	"math"
 	"math/bits"

@@ -1,14 +1,14 @@
 package main
 
 import (
-	"chud/internal/dsp"
-	"chud/internal/sstv"
-	_ "chud/internal/sstv/modes/martin"
-	_ "chud/internal/sstv/modes/pd120"
-	_ "chud/internal/sstv/modes/robot36"
-	_ "chud/internal/sstv/modes/scottie"
-	"chud/internal/tui"
-	"chud/internal/wav"
+	"github.com/pratiksingh94/chud/internal/dsp"
+	"github.com/pratiksingh94/chud/internal/sstv"
+	_ "github.com/pratiksingh94/chud/internal/sstv/modes/martin"
+	_ "github.com/pratiksingh94/chud/internal/sstv/modes/pd120"
+	_ "github.com/pratiksingh94/chud/internal/sstv/modes/robot36"
+	_ "github.com/pratiksingh94/chud/internal/sstv/modes/scottie"
+	"github.com/pratiksingh94/chud/internal/tui"
+	"github.com/pratiksingh94/chud/internal/wav"
 	"context"
 	"fmt"
 	"log"

@@ -1,6 +1,6 @@
 package robot36
 
-import "chud/internal/sstv"
+import "github.com/pratiksingh94/chud/internal/sstv"
 
 const (
 	ModeName       = "robot-36"

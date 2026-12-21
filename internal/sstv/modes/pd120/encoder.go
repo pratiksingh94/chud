@@ -1,9 +1,9 @@
 package pd120
 
 import (
-	"chud/internal/dsp"
-	"chud/internal/imgutil"
-	"chud/internal/sstv"
+	"github.com/pratiksingh94/chud/internal/dsp"
+	"github.com/pratiksingh94/chud/internal/imgutil"
+	"github.com/pratiksingh94/chud/internal/sstv"
 	"image"
 	"image/color"
 )

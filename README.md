@@ -40,17 +40,28 @@ decoders read the sample rate from the input WAV header.
 - Optional: TUI audio playback: one of `pw-play`, `paplay`, `aplay`, `ffplay`, `afplay` in `PATH`
 
 
-## installation & build
+## installation
+
+```bash
+go install github.com/pratiksingh94/chud/cmd/chud@latest
+```
+it will be in your Go bin
+
+or just install from install page, and then move to your PATH
+
+## build manually
+
 ```bash
 git clone https://github.com/pratiksingh94/chud.git
 cd chud
 go build -o chud ./cmd/chud
 ```
+make sure to add it in your path!
+
 or run directly without producing a binary
 ```bash
 go run ./cmd/chud <command> [flags]
 ```
-> yo lowk, i will make a simple install script soon in next commit, TODO
 
 ---
 

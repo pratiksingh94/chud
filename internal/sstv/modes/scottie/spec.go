@@ -1,6 +1,6 @@
 package scottie
 
-import "chud/internal/sstv"
+import "github.com/pratiksingh94/chud/internal/sstv"
 
 const (
 	Width      = 320

@@ -1,4 +1,4 @@
-module chud
+module github.com/pratiksingh94/chud
 
 go 1.27.4
 

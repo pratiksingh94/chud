@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"chud/internal/sstv"
+	"github.com/pratiksingh94/chud/internal/sstv"
 	"fmt"
 	"strings"
 

@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"chud/internal/dsp"
-	"chud/internal/sstv"
-	"chud/internal/wav"
+	"github.com/pratiksingh94/chud/internal/dsp"
+	"github.com/pratiksingh94/chud/internal/sstv"
+	"github.com/pratiksingh94/chud/internal/wav"
 	"context"
 	"fmt"
 	"image"

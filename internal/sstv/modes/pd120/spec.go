@@ -1,6 +1,6 @@
 package pd120
 
-import "chud/internal/sstv"
+import "github.com/pratiksingh94/chud/internal/sstv"
 
 const (
 	Width      = 640
