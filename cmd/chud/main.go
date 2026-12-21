@@ -175,7 +175,7 @@ func main() {
 					fmt.Println("- Scottie S1 (scottie-s1)")
 					fmt.Println("- Scottie S2 (scottie-s2)")
 					fmt.Println("- Robot 36   (robot-36)")
-					fmt.Println("- PD 130     (pd-130)")
+					fmt.Println("- PD 120     (pd-120)")
 
 					return nil
 				},
