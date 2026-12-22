@@ -180,24 +180,52 @@ func (m Model) View() string {
 			panelW = 82
 		}
 
+		if m.pickingFile {
+			pickerContent := strings.Join([]string{
+				labelStyle.Render("SELECT WAV FILE"),
+				dimStyle.Render(m.picker.CurrentDirectory),
+				"",
+				m.picker.View(),
+				"",
+				dimStyle.Render("↑/↓: move | ->/Enter: open/select | <-: back | Esc: cancel"),
+			}, "\n")
+
+			body := panStyle.Width(panelW).Render(pickerContent)
+			return "\n" + header + "\n" + body + "\n"
+		}
+
 		statusLine := m.status
 		if m.busy || m.playing {
 			statusLine = m.spinner.View() + " " + statusLine
 		}
 
-		content := strings.Join([]string{
+		fileLine := dimStyle.Render("no wav loaded, press ctrl+f to pick one")
+		if m.signalPath != "" && m.signalSR > 0 {
+			dur := float64(len(m.signalSamples)) / float64(m.signalSR)
+			fileLine = dimStyle.Render(fmt.Sprintf("%s (%d Hz, %.1fs)", m.signalPath, m.signalSR, dur))
+		}
+
+		parts := []string{
 			labelStyle.Render("SIGNAL SPECTRUM / WATERFALL (800-2600 Hz)"),
+			fileLine,
 			statusLine,
+		}
+
+		if m.errText != "" {
+			parts = append(parts, errStyle.Render("error: "+m.errText))
+		}
+
+		parts = append(parts,
 			"",
 			renderSpectrumBar(m.spectrum, wfW),
 			renderFreqRuler(signalMinHz, signalMaxHz, wfW, []int{1200, 1500, 1900, 2300}),
 			"",
 			renderWaterfall(m.waterfall, wfW, wfH),
 			"",
-			dimStyle.Render("ctrl+p: play/stop WAV | 1/2/3: tabs | q: quit"),
-		}, "\n")
+			dimStyle.Render("ctrl+f: pick WAV | ctrl+p: play/stop | 1/2/3/4: tabs | q: quit"),
+		)
 
-		body := panStyle.Width(panelW).Render(content)
+		body := panStyle.Width(panelW).Render(strings.Join(parts, "\n"))
 		return "\n" + header + "\n" + body + "\n"
 	}
 

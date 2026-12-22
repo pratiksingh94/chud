@@ -250,8 +250,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if didSelect, path := m.picker.DidSelectFile(msg); didSelect {
 			if m.activeTab == tabEncode {
 				m.encIn.SetValue(path)
-			} else {
+			} else if m.activeTab == tabDecode {
 				m.decIn.SetValue(path)
+			} else {
+				m.stopPlayback()
+				if err := m.loadSignalWav(path); err != nil {
+					m.errText = err.Error()
+					m.status = "failed to load WAV"
+				} else {
+					m.errText = ""
+					m.errText = ""
+					dur := float64(len(m.signalSamples)) / float64(m.signalSR)
+					m.status = fmt.Sprintf("Loaded %s (%d Hz, %.1fs)", path, m.signalSR, dur)
+				}
 			}
 
 			m.pickingFile = false
@@ -347,7 +358,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.startJob()
 		case "ctrl+f":
-			if m.activeTab != tabModes && m.activeTab != tabSignal && !m.busy {
+			if m.activeTab != tabModes && !m.busy {
 				m.pickingFile = true
 				if m.activeTab == tabEncode {
 					m.picker.AllowedTypes = []string{".png", ".jpg", ".jpeg"}
@@ -368,14 +379,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			if m.signalPath != path || len(m.signalSamples) == 0 {
-				if w, err := wav.ReadWAV(path); err == nil {
-					if s, err := w.GetSamples(); err == nil {
-						m.signalSamples = s
-						m.signalSR = int(w.SampleRate)
-						m.signalPath = path
-						m.waterfall = nil
-						m.spectrum = nil
-					}
+				if err := m.loadSignalWav(path); err != nil {
+					m.errText = err.Error()
+					m.status = "failed to load wav"
+					return m, nil
 				}
 			}
 			ctx, cancel := context.WithCancel(context.Background())
@@ -615,4 +622,24 @@ func (m Model) selectedModeInfo() (sstv.ModeInfo, bool) {
 	}
 
 	return mode.Info(), true
+}
+
+func (m *Model) loadSignalWav(path string) error {
+	w, err := wav.ReadWAV(path)
+	if err != nil {
+		return err
+	}
+
+	samples, err := w.GetSamples()
+	if err != nil {
+		return err
+	}
+
+	m.signalSamples = samples
+	m.signalSR = int(w.SampleRate)
+	m.signalPath = path
+	m.waterfall = nil
+	m.spectrum = nil
+
+	return nil
 }
