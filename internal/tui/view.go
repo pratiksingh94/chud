@@ -1,9 +1,10 @@
 package tui
 
 import (
-	"github.com/pratiksingh94/chud/internal/sstv"
 	"fmt"
 	"strings"
+
+	"github.com/pratiksingh94/chud/internal/sstv"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -50,7 +51,7 @@ func (m Model) View() string {
 	leftW, rightW, previewW, previewH, stacked := m.panelSizes()
 
 	var tabs []string
-	for i, name := range []string{"[1] Encode", "[2] Decode", "[3] Modes"} {
+	for i, name := range []string{"[1] Encode", "[2] Decode", "[3] Modes", "[4] Signal"} {
 		if tab(i) == m.activeTab {
 			tabs = append(tabs, activeTabStyle.Render(name))
 		} else {
@@ -170,6 +171,34 @@ func (m Model) View() string {
 		if info, ok := m.selectedModeInfo(); ok {
 			rightParts = []string{renderModeInfo(info)}
 		}
+	}
+
+	if m.activeTab == tabSignal {
+		wfW, wfH := m.signalSize()
+		panelW := max(30, m.width-2)
+		if m.width == 0 {
+			panelW = 82
+		}
+
+		statusLine := m.status
+		if m.busy || m.playing {
+			statusLine = m.spinner.View() + " " + statusLine
+		}
+
+		content := strings.Join([]string{
+			labelStyle.Render("SIGNAL SPECTRUM / WATERFALL (800-2600 Hz)"),
+			statusLine,
+			"",
+			renderSpectrumBar(m.spectrum, wfW),
+			renderFreqRuler(signalMinHz, signalMaxHz, wfW, []int{1200, 1500, 1900, 2300}),
+			"",
+			renderWaterfall(m.waterfall, wfW, wfH),
+			"",
+			dimStyle.Render("ctrl+p: play/stop WAV | 1/2/3: tabs | q: quit"),
+		}, "\n")
+
+		body := panStyle.Width(panelW).Render(content)
+		return "\n" + header + "\n" + body + "\n"
 	}
 
 	right := panStyle.Width(rightW).Render(strings.Join(rightParts, "\n"))

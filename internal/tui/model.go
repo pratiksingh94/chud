@@ -1,13 +1,15 @@
 package tui
 
 import (
-	"github.com/pratiksingh94/chud/internal/dsp"
-	"github.com/pratiksingh94/chud/internal/sstv"
-	"github.com/pratiksingh94/chud/internal/wav"
 	"context"
 	"fmt"
 	"image"
 	"os"
+	"time"
+
+	"github.com/pratiksingh94/chud/internal/dsp"
+	"github.com/pratiksingh94/chud/internal/sstv"
+	"github.com/pratiksingh94/chud/internal/wav"
 
 	"github.com/charmbracelet/bubbles/filepicker"
 	"github.com/charmbracelet/bubbles/spinner"
@@ -22,7 +24,23 @@ const (
 	tabEncode tab = iota
 	tabDecode
 	tabModes
+	tabSignal
 )
+
+const (
+	signalMinHz        = 800.0
+	signalMaxHz        = 2600.0
+	signalFFTSize      = 2048
+	signalTickInterval = 66 * time.Millisecond
+)
+
+type signalTickMsg time.Time
+
+func signalTickCmd() tea.Cmd {
+	return tea.Tick(signalTickInterval, func(t time.Time) tea.Msg {
+		return signalTickMsg(t)
+	})
+}
 
 type doneMsg struct {
 	action     string
@@ -66,6 +84,13 @@ type Model struct {
 	playing   bool
 	stopAudio context.CancelFunc
 	lastWAV   string
+
+	signalSamples []float64
+	signalSR      int
+	signalPath    string
+	playStart     time.Time
+	spectrum      []float64
+	waterfall     [][]float64
 }
 
 func NewModel() Model {
@@ -181,6 +206,30 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		return m, nil
+
+	case signalTickMsg:
+		if !m.playing || len(m.signalSamples) == 0 || m.signalSR <= 0 {
+			return m, nil
+		}
+
+		pos := int(time.Since(m.playStart).Seconds() * float64(m.signalSR))
+		end := min(pos+signalFFTSize, len(m.signalSamples))
+
+		if pos >= len(m.signalSamples) {
+			return m, signalTickCmd()
+		}
+
+		wfW, wfH := m.signalSize()
+		row := dsp.BandSpectrum(m.signalSamples[pos:end], m.signalSR, signalFFTSize, signalMinHz, signalMaxHz, wfW)
+		m.spectrum = row
+
+		maxRows := max(8, wfH*2)
+		m.waterfall = append([][]float64{row}, m.waterfall...)
+		if len(m.waterfall) > maxRows {
+			m.waterfall = m.waterfall[:maxRows]
+		}
+
+		return m, signalTickCmd()
 	}
 
 	if m.pickingFile {
@@ -239,20 +288,25 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.setTab(tabModes)
 				return m, nil
 			}
+		case "4":
+			if !m.anyInputFocused() {
+				m.setTab(tabSignal)
+				return m, nil
+			}
 		case "tab":
-			if m.activeTab != tabModes {
+			if m.activeTab != tabModes && m.activeTab != tabSignal {
 				m.focus = (m.focus + 1) % 3
 				m.syncFocus()
 				return m, nil
 			}
 		case "shift+tab":
-			if m.activeTab != tabModes {
+			if m.activeTab != tabModes && m.activeTab != tabSignal {
 				m.focus = (m.focus + 2) % 3
 				m.syncFocus()
 				return m, nil
 			}
 		case "left", "h":
-			if m.focus == 0 && m.activeTab != tabModes {
+			if m.focus == 0 && m.activeTab != tabModes && m.activeTab != tabSignal {
 				if m.activeTab == tabEncode {
 					m.modeIndex = (m.modeIndex - 1 + len(m.modes)) % len(m.modes)
 					return m, nil
@@ -263,7 +317,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		case "right", "l":
-			if m.focus == 0 && m.activeTab != tabModes {
+			if m.focus == 0 && m.activeTab != tabModes && m.activeTab != tabSignal {
 				if m.activeTab == tabEncode {
 					m.modeIndex = (m.modeIndex + 1) % len(m.modes)
 					return m, nil
@@ -288,12 +342,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.syncFocus()
 			return m, nil
 		case "enter":
-			if m.busy || m.activeTab == tabModes {
+			if m.busy || m.activeTab == tabModes || m.activeTab == tabSignal {
 				return m, nil
 			}
 			return m, m.startJob()
 		case "ctrl+f":
-			if m.activeTab != tabModes && !m.busy {
+			if m.activeTab != tabModes && m.activeTab != tabSignal && !m.busy {
 				m.pickingFile = true
 				if m.activeTab == tabEncode {
 					m.picker.AllowedTypes = []string{".png", ".jpg", ".jpeg"}
@@ -313,12 +367,24 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.errText = "No WAV file selected"
 				return m, nil
 			}
+			if m.signalPath != path || len(m.signalSamples) == 0 {
+				if w, err := wav.ReadWAV(path); err == nil {
+					if s, err := w.GetSamples(); err == nil {
+						m.signalSamples = s
+						m.signalSR = int(w.SampleRate)
+						m.signalPath = path
+						m.waterfall = nil
+						m.spectrum = nil
+					}
+				}
+			}
 			ctx, cancel := context.WithCancel(context.Background())
 			m.playing = true
 			m.stopAudio = cancel
+			m.playStart = time.Now()
 			m.errText = ""
 			m.status = fmt.Sprintf("Playing %s...", path)
-			return m, playWAVCmd(ctx, path)
+			return m, tea.Batch(playWAVCmd(ctx, path), signalTickCmd())
 		}
 	}
 
@@ -351,12 +417,28 @@ func (m *Model) stopPlayback() {
 	m.playing = false
 }
 
+func (m Model) signalSize() (wfW, wfH int) {
+	w, h := m.width, m.height
+	if w == 0 || h == 0 {
+		return 76, 14
+	}
+	wfW = max(24, w-6) // border (2) + horizontal padding (4)
+	wfH = max(4, h-14) // header, panel chrome, spectrum bar, ruler, hints
+	return wfW, wfH
+}
+
 func (m Model) currentWAVPath() string {
 	if m.activeTab == tabDecode {
 		return m.decIn.Value()
 	}
+	if m.activeTab == tabSignal && m.signalPath != "" {
+		return m.signalPath
+	}
 	if m.lastWAV != "" {
 		return m.lastWAV
+	}
+	if m.decIn.Value() != "" {
+		return m.decIn.Value()
 	}
 	return m.encOut.Value()
 }
