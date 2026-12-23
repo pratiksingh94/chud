@@ -116,7 +116,7 @@ just run them, they are obvious lol
 
 | Key | Action |
 |---|---|
-| `1` / `2` / `3` | `4` | switch to Encode / Decode / Modes / Signal tab (when no text input is focused, watch out :3) |
+| `1` / `2` / `3` / `4` | switch to Encode / Decode / Modes / Signal tab (when no text input is focused, watch out :3) |
 | `Tab` / `Shift-Tab` | Move focus between mode selector, input path, and output path |
 | `<-` / `->` (`h` or `l`) | cycle mode on encode or decode tab (when mode selector is focused) |
 | `↑` / `↓` (or `k` / `j`) | select a mode on the Modes tab to view its full spec |
