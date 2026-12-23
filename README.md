@@ -1,8 +1,8 @@
 # Chud (YOU 🫵)
 
-A CLI and TUI for encoding/decoding **Slow Scan Telesvision** audio :3
+A CLI and TUI for encoding/decoding **Slow Scan Television** audio :3
 
-built with a custom WAV writer/reader, quadrature I/Q FM demodulator, VIS auto-detection, and audio playback
+built with a custom WAV writer/reader, quadrature I/Q FM demodulator, VIS auto-detection, audio playback, and FFT spectrum/waterfall visualizer
 
 ## lil gif
 ![demo](/asset/demo.gif)
@@ -17,6 +17,8 @@ built with a custom WAV writer/reader, quadrature I/Q FM demodulator, VIS auto-d
 - AWGN noise injection with optional `--snr` flag on encoding if you want to benchmark something
 - interactive TUI made with bubble Tea, Bubbles, Lip Gloss
 - TUI has ansi-half block true-color image preview cuz i thought it would be cool to add 
+- live signal tab with a pure-Go radix-2 FFT (`800-2600 Hz`, 2048-sample Hann window)
+
 
 ## supported modes
 | Mode | CLI | VIS | Resolution | Color Space | Duration | Sync | Porch | Line Time |
@@ -35,7 +37,7 @@ decoders read the sample rate from the input WAV header.
 
 
 ## requirement
-- electricty
+- electricity
 - Go
 - Optional: TUI audio playback: one of `pw-play`, `paplay`, `aplay`, `ffplay`, `afplay` in `PATH`
 
@@ -47,7 +49,7 @@ go install github.com/pratiksingh94/chud/cmd/chud@latest
 ```
 it will be in your Go bin
 
-or just install from install page, and then move to your PATH
+or just install from Releases page, and then move to your PATH
 
 ## build manually
 
@@ -83,7 +85,7 @@ chud encode --mode martin-m1 -i input.png -o output.wav
 ```
 
 flags:
-- `--mode` - encoding mode (default: `martin-m`)
+- `--mode` - encoding mode (default: `martin-m1`)
 - `-i`, `--image` - input image path
 - `-o`, `--output` - output WAV path
 - `--snr` - optional target SNR in dB for adding AWGN (e.g `10`, `5`, `0`)
@@ -97,7 +99,7 @@ chud decode -a recording.wav -o decoded.png
 
 or force a specific mode manually:
 ```bash
-chud decode --mode robot-26 -a iss.wav -o iss.png
+chud decode --mode robot-36 -a iss.wav -o iss.png
 ```
 
 flags:
@@ -114,12 +116,12 @@ just run them, they are obvious lol
 
 | Key | Action |
 |---|---|
-| `1` / `2` / `3` | switch to Encode / Decode / Modes tab (when no text input is focused, watch out :3) |
+| `1` / `2` / `3` | `4` | switch to Encode / Decode / Modes / Signal tab (when no text input is focused, watch out :3) |
 | `Tab` / `Shift-Tab` | Move focus between mode selector, input path, and output path |
 | `<-` / `->` (`h` or `l`) | cycle mode on encode or decode tab (when mode selector is focused) |
 | `↑` / `↓` (or `k` / `j`) | select a mode on the Modes tab to view its full spec |
 | `ctrl+f` | open the file browser |
-| `ctrl+p` | play or stop the last encoded wav file |
+| `ctrl+p` | play or stop the loaded wav file (drives the live spectrum and waterfall) |
 | `Enter` | run encode or decode |
 | `Esc` | unfocus input field, cancel tje file browser |
 | `q` / `ctrl+c` | quit |
