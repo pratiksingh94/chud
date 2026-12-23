@@ -174,7 +174,7 @@ func (m Model) View() string {
 	}
 
 	if m.activeTab == tabSignal {
-		wfW, wfH := m.signalSize()
+		wfW, specH, wfH := m.signalSize()
 		panelW := max(30, m.width-2)
 		if m.width == 0 {
 			panelW = 82
@@ -217,7 +217,7 @@ func (m Model) View() string {
 
 		parts = append(parts,
 			"",
-			renderSpectrumBar(m.spectrum, wfW),
+			renderSpectrumBar(m.spectrum, m.peakHold, wfW, specH),
 			renderFreqRuler(signalMinHz, signalMaxHz, wfW, []int{1200, 1500, 1900, 2300}),
 			"",
 			renderWaterfall(m.waterfall, wfW, wfH),

@@ -8,31 +8,74 @@ import (
 
 var barBlocks = []rune(" ▁▂▃▄▅▆▇█")
 
-func renderSpectrumBar(bins []float64, width int) string {
-	if width <= 0 {
+func sampleBin(bins []float64, x, width int) float64 {
+	if len(bins) == 0 || width <= 0 {
+		return 0
+	}
+
+	idx := min(x*len(bins)/width, len(bins)-1)
+	return bins[idx]
+}
+
+func renderSpectrumBar(bins, peakHold []float64, width int, height int) string {
+	if width <= 0 || height <= 0 {
 		return ""
 	}
 
 	var out strings.Builder
-	for i := 0; i < width; i++ {
-		var v float64
-		if len(bins) > 0 {
-			idx := i * len(bins) / width
+	// for i := 0; i < width; i++ {
+	// 	var v float64
+	// 	if len(bins) > 0 {
+	// 		idx := i * len(bins) / width
 
-			if idx >= len(bins) {
-				idx = len(bins) - 1
+	// 		if idx >= len(bins) {
+	// 			idx = len(bins) - 1
+	// 		}
+	// 		v = bins[idx]
+	// 	}
+
+	// 	level := int(math.Round(v * float64(len(barBlocks)-1)))
+	// 	level = max(0, min(level, len(barBlocks)-1))
+
+	// 	r, g, b := heatColor(v)
+	// 	fmt.Fprintf(&out, "\x1b[38;2;%d;%d;%dm%c", r, g, b, barBlocks[level])
+	// }
+
+	for r := height - 1; r >= 0; r-- {
+		for x := 0; x < width; x++ {
+			v := sampleBin(bins, x, width)
+			p := sampleBin(peakHold, x, width)
+
+			filled := v*float64(height) - float64(r)
+			peakRow := int(math.Floor(p * float64(height)))
+
+			if peakRow >= height {
+				peakRow = height - 1
 			}
-			v = bins[idx]
+
+			switch {
+			case filled >= 1.0:
+				cr, cg, cb := heatColor(float64(r+1) / float64(height))
+				fmt.Fprintf(&out, "\x1b[38;2;%d;%d;%dm█", cr, cg, cb)
+			case filled > 0.0:
+				level := int(math.Round(filled * float64(len(barBlocks)-1)))
+				level = max(1, min(level, len(barBlocks)-1))
+				cr, cg, cb := heatColor(v)
+				fmt.Fprintf(&out, "\x1b[38;2;%d;%d;%dm%c", cr, cg, cb, barBlocks[level])
+			case p > 0.02 && r == peakRow:
+				cr, cg, cb := heatColor(p)
+				fmt.Fprintf(&out, "\x1b[38;2;%d;%d;%dm─", cr, cg, cb)
+			default:
+				out.WriteByte(' ')
+			}
 		}
 
-		level := int(math.Round(v * float64(len(barBlocks)-1)))
-		level = max(0, min(level, len(barBlocks)-1))
-
-		r, g, b := heatColor(v)
-		fmt.Fprintf(&out, "\x1b[38;2;%d;%d;%dm%c", r, g, b, barBlocks[level])
+		out.WriteString("\x1b[0m")
+		if r > 0 {
+			out.WriteByte('\n')
+		}
 	}
-
-	out.WriteString("\x1b[0m")
+	// out.WriteString("\x1b[0m")
 
 	return out.String()
 }

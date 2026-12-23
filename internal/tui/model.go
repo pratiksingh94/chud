@@ -1,5 +1,12 @@
 package tui
 
+// ugly ahh file
+// so i just wanted to try TUI and had no intention of completing
+// but it looked SO good i just kept appending to it thinking "oh i wont add too many stuff"
+// but my fellas, the file is almost 700 lines now
+// so this is a note to myself and anyone who is interested in contributing, pls make this modular 💔
+// TODO
+
 import (
 	"context"
 	"fmt"
@@ -91,6 +98,7 @@ type Model struct {
 	playStart     time.Time
 	spectrum      []float64
 	waterfall     [][]float64
+	peakHold      []float64
 }
 
 func NewModel() Model {
@@ -219,9 +227,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, signalTickCmd()
 		}
 
-		wfW, wfH := m.signalSize()
+		wfW, _, wfH := m.signalSize()
 		row := dsp.BandSpectrum(m.signalSamples[pos:end], m.signalSR, signalFFTSize, signalMinHz, signalMaxHz, wfW)
 		m.spectrum = row
+
+		if len(m.peakHold) != len(row) {
+			m.peakHold = make([]float64, len(row))
+		}
+
+		for i, v := range row {
+			decayed := m.peakHold[i] * 0.94
+			if v > decayed {
+				m.peakHold[i] = v
+			} else {
+				m.peakHold[i] = decayed
+			}
+		}
 
 		maxRows := max(8, wfH*2)
 		m.waterfall = append([][]float64{row}, m.waterfall...)
@@ -424,14 +445,15 @@ func (m *Model) stopPlayback() {
 	m.playing = false
 }
 
-func (m Model) signalSize() (wfW, wfH int) {
+func (m Model) signalSize() (wfW, specH, wfH int) {
 	w, h := m.width, m.height
 	if w == 0 || h == 0 {
-		return 76, 14
+		return 76, 5, 10
 	}
 	wfW = max(24, w-6) // border (2) + horizontal padding (4)
-	wfH = max(4, h-14) // header, panel chrome, spectrum bar, ruler, hints
-	return wfW, wfH
+	specH = 5
+	wfH = max(4, h-15-specH) // header, panel chrome, spectrum bar, ruler, hints
+	return wfW, specH, wfH
 }
 
 func (m Model) currentWAVPath() string {
@@ -640,6 +662,7 @@ func (m *Model) loadSignalWav(path string) error {
 	m.signalPath = path
 	m.waterfall = nil
 	m.spectrum = nil
+	m.peakHold = nil
 
 	return nil
 }
